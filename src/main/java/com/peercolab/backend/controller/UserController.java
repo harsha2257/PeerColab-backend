@@ -3,6 +3,8 @@ package com.peercolab.backend.controller;
 import com.peercolab.backend.dto.AssignTeacherRequest;
 import com.peercolab.backend.entity.User;
 import com.peercolab.backend.repository.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -25,36 +27,34 @@ public class UserController {
     }
 
     @PostMapping("/login")
-    public User login(@RequestBody User request) {
+    public ResponseEntity<?> login(@RequestBody User request) {
         String inputId = request.getId() != null ? request.getId().trim() : "";
-        String inputEmail = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
+        String inputEmail = request.getEmail() != null ? request.getEmail().trim() : "";
         String inputPassword = request.getPassword() != null ? request.getPassword().trim() : "";
 
-        // Login by ID
+        User user = null;
+
+        // First try ID login
         if (!inputId.isEmpty()) {
-            User user = userRepository.findById(inputId).orElse(null);
-
-            if (user != null) {
-                String savedPassword = user.getPassword() != null ? user.getPassword().trim() : "";
-                if (savedPassword.equals(inputPassword)) {
-                    return user;
-                }
-            }
+            user = userRepository.findById(inputId).orElse(null);
         }
 
-        // Login by Email
-        if (!inputEmail.isEmpty()) {
-            User user = userRepository.findByEmail(inputEmail);
-
-            if (user != null) {
-                String savedPassword = user.getPassword() != null ? user.getPassword().trim() : "";
-                if (savedPassword.equals(inputPassword)) {
-                    return user;
-                }
-            }
+        // If not found by ID, try email login
+        if (user == null && !inputEmail.isEmpty()) {
+            user = userRepository.findByEmailIgnoreCase(inputEmail);
         }
 
-        return null;
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(null);
+        }
+
+        String savedPassword = user.getPassword() != null ? user.getPassword().trim() : "";
+
+        if (!savedPassword.equals(inputPassword)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(null);
+        }
+
+        return ResponseEntity.ok(user);
     }
 
     @PostMapping("/signup")
@@ -81,7 +81,7 @@ public class UserController {
             return response;
         }
 
-        User existingEmailUser = userRepository.findByEmail(email);
+        User existingEmailUser = userRepository.findByEmailIgnoreCase(email);
         if (existingEmailUser != null) {
             response.put("success", false);
             response.put("message", "Email already exists");
@@ -105,6 +105,22 @@ public class UserController {
 
     @PostMapping("/users")
     public User addUser(@RequestBody User user) {
+        if (user.getEmail() != null) {
+            user.setEmail(user.getEmail().trim().toLowerCase());
+        }
+        if (user.getPassword() != null) {
+            user.setPassword(user.getPassword().trim());
+        }
+        if (user.getId() != null) {
+            user.setId(user.getId().trim());
+        }
+        if (user.getFull_name() != null) {
+            user.setFull_name(user.getFull_name().trim());
+        }
+        if (user.getRole() != null) {
+            user.setRole(user.getRole().trim().toLowerCase());
+        }
+
         return userRepository.save(user);
     }
 
@@ -128,7 +144,7 @@ public class UserController {
     public Map<String, Object> assignTeacher(@RequestBody AssignTeacherRequest request) {
         Map<String, Object> response = new HashMap<>();
 
-        if (request.getStudentId() == null || request.getStudentId().isEmpty()) {
+        if (request.getStudentId() == null || request.getStudentId().trim().isEmpty()) {
             response.put("success", false);
             response.put("message", "Student ID is required");
             return response;
@@ -142,7 +158,7 @@ public class UserController {
             return response;
         }
 
-        user.setTeacher_id(request.getTeacherId());
+        user.setTeacher_id(request.getTeacherId() != null ? request.getTeacherId().trim() : null);
         userRepository.save(user);
 
         response.put("success", true);
