@@ -14,8 +14,12 @@ public class CorsConfig {
             @Override
             public void addCorsMappings(CorsRegistry registry) {
                 registry.addMapping("/**")
-                        .allowedOrigins("*")   // allow all (for now)
-                        .allowedMethods("*")
+                        .allowedOriginPatterns(
+                                "http://localhost:5173",
+                                "https://peer-colab-frontend.vercel.app",
+                                "https://peer-colab-frontend-git-main-harsha2257s-projects.vercel.app"
+                        )
+                        .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                         .allowedHeaders("*");
             }
         };

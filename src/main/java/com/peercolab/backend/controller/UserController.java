@@ -12,13 +12,22 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@CrossOrigin(origins = "*")
+@CrossOrigin(origins = {
+        "http://localhost:5173",
+        "https://peer-colab-frontend.vercel.app",
+        "https://peer-colab-frontend-git-main-harsha2257s-projects.vercel.app"
+})
 public class UserController {
 
     private final UserRepository userRepository;
 
     public UserController(UserRepository userRepository) {
         this.userRepository = userRepository;
+    }
+
+    @RequestMapping(value = "/**", method = RequestMethod.OPTIONS)
+    public ResponseEntity<?> handleOptions() {
+        return ResponseEntity.ok().build();
     }
 
     @GetMapping("/users")
@@ -34,12 +43,10 @@ public class UserController {
 
         User user = null;
 
-        // First try ID login
         if (!inputId.isEmpty()) {
             user = userRepository.findById(inputId).orElse(null);
         }
 
-        // If not found by ID, try email login
         if (user == null && !inputEmail.isEmpty()) {
             user = userRepository.findByEmailIgnoreCase(inputEmail);
         }
